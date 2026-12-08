@@ -3,6 +3,7 @@ import os
 from openai import OpenAI
 import tiktoken
 from transformers import AutoTokenizer
+import time
 
 # loading the env variables
 dotenv.load_dotenv()
@@ -35,18 +36,30 @@ class ChatBot:
 
         response = self.llm.chat.completions.create(
             model="openai/gpt-oss-20b",
-            messages=self.messages)
+            messages=self.messages,
+            stream=True
+        )
 
-        response_text = response.choices[0].message.content
+        response_text = ""
+
+        for chunk in response:
+            if chunk.choices:
+                delta = chunk.choices[0].delta.content
+                if delta:
+                    print(delta,end = '',flush=True)
+                    response_text += delta
+                    time.sleep(0.05)
+
+            if chunk.usage:
+                self.total_tokens += chunk.usage.total_tokens
+                self.input_tokens += chunk.usage.prompt_tokens
+                self.output_tokens += chunk.usage.completion_tokens
+        print()
 
         self.messages.append({
             'role': 'assistant',
             'content': response_text
         })
-
-        self.total_tokens += response.usage.total_tokens
-        self.input_tokens += response.usage.prompt_tokens
-        self.output_tokens += response.usage.completion_tokens
 
         return response_text
 
@@ -72,8 +85,8 @@ class ChatBot:
                 print("You have exceeded the token limit. Please try again tomorrow")
                 break
 
-            bot_answer = self.bot(user_input)
-            print(bot_answer)
+            self.bot(user_input)
+            
 
     def report(self):
         for message in self.messages:
