@@ -3,3 +3,8 @@ openai
 tiktoken
 transformers
 torch
+sentence-transformers
+langchain
+pypdf
+langchain-text-splitters
+langchain-huggingface
