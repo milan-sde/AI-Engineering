@@ -8,6 +8,7 @@ import time
 # loading the env variables
 dotenv.load_dotenv()
 
+
 class ChatBot:
     def __init__(self):
         self.llm = OpenAI(
@@ -26,7 +27,9 @@ class ChatBot:
         self.input_tokens = 0
         self.output_tokens = 0
 
-    def trim_messages(self,max_number=4):
+        self.iteration = 0
+
+    def trim_messages(self, max_number=4):
         if len(self.messages) < max_number:
             return
 
@@ -35,7 +38,37 @@ class ChatBot:
 
         trimmed_messages = other_messages[-max_number:]
 
-        self.messages = [*system_messages,*trimmed_messages]
+        self.messages = [*system_messages, *trimmed_messages]
+
+    def summarize_messages(self):
+        if self.iteration % 5 != 0:
+            return
+        system_messages = [m for m in self.messages if m['role'] == 'system']
+        other_messages = [m for m in self.messages if m['role'] != 'system']
+
+        early_messages, last_messages = (
+            other_messages[0:5], other_messages[5:0])
+
+        response = self.llm.chat.completions.create(
+            model="openai/gpt-oss-20b",
+            messages=[
+                {
+                    'role': 'system',
+                    'content': 'Summarize these messages concisely, keeping key facts and decision'
+                }, *early_messages
+            ],
+        )
+
+        summarized_message = {
+            'role': 'system',
+            'content': f'''This is the summary of five early messages:
+            {response.choices[0].message.content}
+            '''
+        }
+
+        self.messages = [*system_messages, summarized_message, *last_messages]
+
+        print('summarization was successfull')
 
     def bot(self, message):
         global total_tokens
@@ -57,7 +90,7 @@ class ChatBot:
             if chunk.choices:
                 delta = chunk.choices[0].delta.content
                 if delta:
-                    print(delta,end = '',flush=True)
+                    print(delta, end='', flush=True)
                     response_text += delta
                     time.sleep(0.05)
 
@@ -72,14 +105,19 @@ class ChatBot:
             'content': response_text
         })
 
-        self.trim_messages()
+        # self.trim_messages()
+
+        self.summarize_messages()
 
         return response_text
 
     def chat(self):
-        
+
         encoding = tiktoken.get_encoding('cl100k_base')
         while True:
+
+            self.iteration += 1
+
             user_input = input(
                 'Ask something (type "q" to terminate) : ').strip().lower()
 
@@ -99,13 +137,14 @@ class ChatBot:
                 break
 
             self.bot(user_input)
-            
 
     def report(self):
         for message in self.messages:
             print(message)
         print(f"Consumed tokens : {self.total_tokens}")
-        print(f'Cost : $ {(self.input_tokens * 0.05 + self.output_tokens * 0.08)/1_00_000}')
+        print(
+            f'Cost : $ {(self.input_tokens * 0.05 + self.output_tokens * 0.08)/1_00_000}')
+
 
 def main():
     bot = ChatBot()
