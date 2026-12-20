@@ -2,7 +2,7 @@ import dotenv
 import os
 from openai import OpenAI
 import tiktoken
-from transformers import AutoTokenizer
+# from transformers import AutoTokenizer
 import time
 
 # loading the env variables
@@ -25,6 +25,17 @@ class ChatBot:
         self.total_tokens = 0
         self.input_tokens = 0
         self.output_tokens = 0
+
+    def trim_messages(self,max_number=4):
+        if len(self.messages) < max_number:
+            return
+
+        system_messages = [m for m in self.messages if m['role'] == 'system']
+        other_messages = [m for m in self.messages if m['role'] != 'system']
+
+        trimmed_messages = other_messages[-max_number:]
+
+        self.messages = [*system_messages,*trimmed_messages]
 
     def bot(self, message):
         global total_tokens
@@ -61,6 +72,8 @@ class ChatBot:
             'content': response_text
         })
 
+        self.trim_messages()
+
         return response_text
 
     def chat(self):
@@ -81,7 +94,7 @@ class ChatBot:
                 print("Your prompt exceeded the limit.Try a shorter one,please!")
                 continue
 
-            if self.total_tokens > 300:
+            if self.total_tokens > 10000:
                 print("You have exceeded the token limit. Please try again tomorrow")
                 break
 
