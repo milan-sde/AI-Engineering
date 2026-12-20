@@ -35,8 +35,13 @@ def main():
     # print(embeddings.shape)
 
     query = "She is so happy!"
-    closest_sentence = find_closest(query, sentences)
-    print(closest_sentence)
+    # closest_sentence = find_closest(query, sentences)
+    # print(closest_sentence)
+    embeddings = model.encode(sentences)
+    query_embedding = model.encode(query)
+
+    result  = util.semantic_search(query_embedding,embeddings,top_k=2)
+    print(result)
 
 
 if __name__ == '__main__':
