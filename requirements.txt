@@ -8,3 +8,5 @@ langchain
 pypdf
 langchain-text-splitters
 langchain-huggingface
+numpy
+langchain-chroma
