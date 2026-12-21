@@ -1,3 +1,4 @@
+import hashlib
 from pypdf import PdfReader
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -16,6 +17,12 @@ vectorstore = Chroma(
     persist_directory='chroma',
     collection_metadata={'hnsw:space': 'cosine'}
 )
+
+
+def generate_id(docs):
+    return [
+        hashlib.md5(doc.page_content.encode()).hexdigest() for doc in docs
+    ]
 
 
 def read_pdf_file(file_name):
@@ -42,7 +49,11 @@ def main():
 
     chunks = splitter.split_documents(docs)
 
-    vectorstore.add_documents(chunks)
+    ids = generate_id(chunks)
+
+    print(ids[0])
+
+    vectorstore.add_documents(chunks, ids=ids)
 
     all_docs = vectorstore.get()
     print(len(all_docs['documents']))
